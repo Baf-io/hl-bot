@@ -4,21 +4,24 @@
 # Usage: bash deploy_fix.sh
 set -e
 
-WALLET="0xb33040b2618Ffb4AfAfbD1afDfEff29C3D08D3C8"
-PRIVKEY="0x4100978239db5e72e763bd8b78092d2fb677dfcf029d54a5fc9b21b62a5807e7"
+# Secrets come from the environment / .env — NEVER hardcode keys in a tracked file.
+# (A previous committed version of this file leaked a live private key; that key MUST be rotated.)
+export WALLET="${HL_WALLET_ADDRESS:?set HL_WALLET_ADDRESS in env or ~/hl-bot/.env}"
+export PRIVKEY="${HL_PRIVATE_KEY:?set HL_PRIVATE_KEY in env or ~/hl-bot/.env}"
 
 echo "=== STEP 1: Stop bot ==="
 sudo systemctl stop hl-bot
 
 echo "=== STEP 2: Close GMT + WLFI dust positions ==="
 cd ~/hl-bot && python3 - <<'PYEOF'
+import os
 import eth_account
 from hyperliquid.exchange import Exchange
 from hyperliquid.info import Info
 from hyperliquid.utils import constants
 
-WALLET   = "0xb33040b2618Ffb4AfAfbD1afDfEff29C3D08D3C8"
-PRIVKEY  = "0x4100978239db5e72e763bd8b78092d2fb677dfcf029d54a5fc9b21b62a5807e7"
+WALLET   = os.environ["WALLET"]    # exported from env above — never hardcoded
+PRIVKEY  = os.environ["PRIVKEY"]   # exported from env above — never hardcoded
 
 wallet = eth_account.Account.from_key(PRIVKEY)
 exc    = Exchange(wallet, constants.MAINNET_API_URL, account_address=WALLET)

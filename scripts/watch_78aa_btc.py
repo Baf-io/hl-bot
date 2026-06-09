@@ -123,6 +123,14 @@ def _close_all(ex: Exchange, info: Info, addr: str) -> bool:
 
 
 def main():
+    # RETIRED & DISABLED (2026-06-09). This is a PROPORTIONAL mirror that trades on MAIN
+    # (account_address=HL_WALLET_ADDRESS, no vault_address). That double-violates CLAUDE.md
+    # rule #1 (NEVER touch MAIN from a strategy) and rule #4 (no proportional pegs). The
+    # `hl-78aa-tracker` service was retired 2026-05-28; this script is kept only for history.
+    # To copy 0x78aa, deploy a `watch_swing_sleeve.py` seat against a dedicated SUBACCOUNT.
+    logger.error("[mirror] DISABLED: this script trades a PROPORTIONAL peg on MAIN (rule #1/#4). "
+                 "Use watch_swing_sleeve.py on a dedicated sub instead. Refusing to start.")
+    sys.exit(1)
     wallet = eth_account.Account.from_key(settings.HL_PRIVATE_KEY)
     ex   = Exchange(wallet, constants.MAINNET_API_URL, account_address=settings.HL_WALLET_ADDRESS)
     info = Info(constants.MAINNET_API_URL, skip_ws=True)

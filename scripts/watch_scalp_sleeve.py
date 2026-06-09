@@ -49,6 +49,7 @@ from hyperliquid.utils import constants
 from hyperliquid.websocket_manager import WebsocketManager
 from loguru import logger
 from config import settings
+from scripts.sleeve_guard import assert_walled_off_sub
 
 # ── env config ────────────────────────────────────────────────────────────────
 NAME           = os.getenv("SCALP_NAME", "scalp")
@@ -115,6 +116,7 @@ detection_summary_lock = threading.Lock()
 order_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="scalp-order")
 
 # ── SDK setup ─────────────────────────────────────────────────────────────────
+assert_walled_off_sub(SUB, api_url=API_REST)   # HARD: refuse to start unless SUB is a real walled-off sub (never MAIN)
 wallet = eth_account.Account.from_key(settings.HL_PRIVATE_KEY)
 info_client = Info(API_REST, skip_ws=True)
 ex_client   = Exchange(wallet, API_REST, vault_address=SUB)

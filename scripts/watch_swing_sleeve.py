@@ -30,6 +30,7 @@ from hyperliquid.info import Info
 from hyperliquid.utils import constants
 from loguru import logger
 from config import settings
+from scripts.sleeve_guard import assert_walled_off_sub
 
 NAME       = os.getenv("SLEEVE_NAME", "swing")
 SOURCE     = os.getenv("SLEEVE_SOURCE", "").lower()
@@ -126,6 +127,7 @@ def _save(d): json.dump(d, open(STATE, "w"))
 def main():
     if not SOURCE or not SUB:
         logger.error(f"[{NAME}] SLEEVE_SOURCE/SLEEVE_SUB unset"); sys.exit(1)
+    assert_walled_off_sub(SUB)   # HARD: refuse to start unless SUB is a real walled-off sub (never MAIN)
     wallet = eth_account.Account.from_key(settings.HL_PRIVATE_KEY)
     ex = Exchange(wallet, constants.MAINNET_API_URL, vault_address=SUB)   # trade ON the SUB (orders route to vault_address, NOT account_address — see CLAUDE.md rule #10)
     info = Info(constants.MAINNET_API_URL, skip_ws=True)

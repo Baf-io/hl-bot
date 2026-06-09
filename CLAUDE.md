@@ -81,12 +81,16 @@ python -c "import requests; r=requests.post('https://api.hyperliquid.xyz/info', 
 ---
 
 ## Open issues
+- **ROTATE the leaked key.** `deploy_fix.sh` committed a live private key (wallet `0xb33040b2…`); it's scrubbed from HEAD but lives in git history (commit `b1bbc69`). Rotate the agent key / move funds, then consider history rewrite.
+- **Confirm which service opened the MAIN position** in the live journals, stop it, and flatten the bot-opened leg (user discretion). Candidates: `hl-scale-mirror` (the `account_address=SUB` bug) or a re-started `hl-78aa-tracker`. After deploying this fix, both refuse to trade MAIN.
+- Proportional mirrors (`watch_scale_mirror.py`, `watch_78aa_btc.py`) violate rule #4 (banned pegs); now guarded/disabled but should be deleted once confirmed unused.
 - `hl-pos-watch` only watches one trade at a time (env-parametrized). If you open a second discretionary trade on MAIN, the watchdog needs its own service instance or refactor to multi-trade.
 - Brain pipeline (`scripts/intake.py` → executor): `KEEP_SOURCES` empty by design; only the brain graduates a source. Confirm with brain-side before flipping any source live.
 
 ---
 
 ## Fix log (newest first, keep last 10)
+- 2026-06-09 (`<new commit>`) **fix(safety): sleeve opened on MAIN — root-caused + walled off.** `watch_scale_mirror.py` used `account_address=SUB` (reads-only; orders route to the master = **MAIN**) instead of `vault_address=SUB` → its proportional mirror fired orders on MAIN. Fixed routing to `vault_address`. Added `scripts/sleeve_guard.py` (`assert_walled_off_sub`) — a fail-closed pre-flight wired into swing/scalp/scale_mirror that aborts unless the trade target is a real subaccount of the master (refuses empty / ==MAIN / not-in-subAccounts). `watch_78aa_btc.py` (proportional mirror that trades MAIN by design — rule #1/#4) hard-disabled (`sys.exit(1)` at startup). **Security:** removed a hardcoded live private key from `deploy_fix.sh` (still in git history → **rotate that key + move funds**).
 - 2026-05-28 PM (`<new commit>`) **Major cleanup.** Removed funding-carry/cascade/OI-squeeze/stat-arb/momentum/lev-tracker signal modules + `find_traders.py` + `test_leaderboard.py` + retired sleeve services (hl-26fe / hl-78aa-tracker / hl-807 / hl-95bfa / hl-akka / hl-downside) + one-shot scan services (hl-deep / hl-drift / hl-jupperp / hl-sol / hl-shadow-b65d) + stale state files. `STRATEGY_FUNDING_CARRY`/`STRATEGY_CASCADE` flags purged from `.env` after FundingCarry rogue-opened PURR on MAIN. `src/main.py` slimmed to leaderboard-shadow + brain-intake only. `config/settings.py` purged of TRACKER_/CASCADE_/FUNDING_/STRATEGY_OI/STAT/MOMENTUM blocks. Net: 9 live services, src/ has no dead signal modules.
 - 2026-05-28 (`dbabcbc`) feat: `hl-pos-watch` (limit-fill + adverse-move ladder watchdog) + `research/trader_candidates.md` (sister-agent handoff).
 - 2026-05-28 (`1cd4c79`) docs: `research/HANDOVER_TO_SCANNER_AGENT.md` (spec for the chain-economy scanner: hard gates, output schema, common traps).
