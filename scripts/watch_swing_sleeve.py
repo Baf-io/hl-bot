@@ -128,7 +128,7 @@ def main():
         logger.error(f"[{NAME}] SLEEVE_SOURCE/SLEEVE_SUB unset"); sys.exit(1)
     wallet = eth_account.Account.from_key(settings.HL_PRIVATE_KEY)
     ex = Exchange(wallet, constants.MAINNET_API_URL, vault_address=SUB)   # trade ON the SUB (orders route to vault_address, NOT account_address — see CLAUDE.md rule #10)
-    info = Info(constants.MAINNET_API_URL, skip_ws=True)
+    info = Info(constants.MAINNET_API_URL, skip_ws=True, timeout=15)  # bound reads: a stalled poll must raise into retry, not hang the loop
     # per-coin size precision from meta
     for a in info.meta()["universe"]:
         _SZDEC[a["name"]] = a.get("szDecimals", 4)

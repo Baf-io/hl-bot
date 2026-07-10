@@ -610,6 +610,28 @@ def _set_leverage():
         logger.warning(f"[{NAME}] leverage set failed (continuing): {e}")
 
 
+# No WS message (allMids ticks every ~1-2s) for this long → the socket has silently
+# died. HL closes idle/expired sockets with "Expired - goodbye" and WebsocketManager does
+# NOT auto-reconnect, so the process keeps running blind (systemd still sees it "active").
+# Exiting non-zero hands recovery to systemd (Restart=on-failure) for a fresh WS + re-baseline.
+WS_STALE_S = int(os.getenv("SCALP_WS_STALE_S", "90"))
+
+
+def _ws_watchdog_loop():
+    """Detect a dead WS via message staleness and exit for a systemd-driven restart."""
+    while True:
+        time.sleep(15)
+        with state_lock:
+            last = state.get("last_msg_t", 0)
+        if not last:
+            continue
+        gap = int(time.time()) - last
+        if gap > WS_STALE_S:
+            logger.error(f"[{NAME}] WS STALE — no message for {gap}s (> {WS_STALE_S}s); "
+                         f"exiting non-zero for systemd restart (fresh WS + re-baseline)")
+            os._exit(1)
+
+
 def main():
     logger.info(f"[{NAME}] start | source={SOURCE[:10]}… sub={SUB[:10]}… coin={COIN} "
                 f"budget=${TOTAL_BUDGET} leg=${LEG_SIZE} lev={LEV}x sl={SL_PCT}% "
@@ -632,9 +654,14 @@ def main():
     ws.subscribe({"type": "trades", "coin": COIN}, _on_trades)
     logger.info(f"[{NAME}] WS subscribed: allMids + userFills:src + userFills:sub + trades:{COIN}")
 
+    # Seed the staleness clock so the watchdog has a baseline before the first WS tick.
+    with state_lock:
+        state["last_msg_t"] = int(time.time())
+
     threading.Thread(target=_safety_loop, daemon=True).start()
     threading.Thread(target=_scoreboard_loop, daemon=True).start()
     threading.Thread(target=_latency_summary_loop, daemon=True).start()
+    threading.Thread(target=_ws_watchdog_loop, daemon=True).start()
 
     while True:
         time.sleep(60)

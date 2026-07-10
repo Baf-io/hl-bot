@@ -1,0 +1,15 @@
+[Unit]
+Description=Variational copy-trade automation bot (vetted COPYABLE_DB; DRY until armed)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/hl-bot
+EnvironmentFile=/root/hl-bot/state/copy.env
+ExecStart=/usr/bin/python3 /root/hl-bot/copy_bot.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

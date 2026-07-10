@@ -169,7 +169,7 @@ class IntakeServer:
         # decision to escalate to probe/live later.
         if p["mode"] == "info_only":
             await self._handle_info_only(p)
-            return web.json_response({"accepted": True, "reason": "info_only logged + alerted", "order_ref": p["signal_id"]})
+            return web.json_response({"accepted": True, "reason": "info_only logged", "order_ref": p["signal_id"]})
         # ── real execution (enabled after handshake) ──
         ref = await self._execute(p)
         t_total = (time.perf_counter() - t0) * 1000
